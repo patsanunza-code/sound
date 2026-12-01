@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lab ฟิสิกส์: การสั่นพ้องของเสียงในหลอดเรโซแนนซ์</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600&display=swap">
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--tx:#1c2430;--mu:#5b6675;--bd:#d9dee6;--ac:#1d6fd6;--ok:#12994a;--tube:#9fb3c8;--water:#4aa3e8;--p:#e0552d;--env:#1d6fd6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--tx:#e8edf3;--mu:#9aa6b5;--bd:#2f3946;--ac:#5aa2ff;--ok:#43d17f;--tube:#5c7088;--water:#2a74b8;--p:#ff8a5c;--env:#5aa2ff;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans Thai",system-ui,sans-serif;line-height:1.55}
+main{max-width:980px;margin:0 auto;padding:14px}
+h1{font-size:1.25rem;margin:4px 0}
+p.sub{color:var(--mu);margin:0 0 12px;font-size:.9rem}
+.grid{display:flex;flex-wrap:wrap;gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.vis{flex:2 1 420px;min-width:0}
+.ctl{flex:1 1 300px;min-width:0}
+canvas{width:100%;height:auto;display:block;border-radius:8px}
+label{display:flex;justify-content:space-between;font-size:.9rem;margin-top:10px}
+b.v{color:var(--ac)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.seg{display:flex;gap:6px;margin-top:6px}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:7px 10px;cursor:pointer}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.seg button{flex:1}
+.meter{height:14px;border-radius:7px;background:var(--bd);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;width:0;background:var(--ok)}
+#st{font-weight:600;min-height:1.5em;margin-top:6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ro{font-size:.85rem;color:var(--mu);margin-top:6px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--bd);padding:5px 6px;text-align:right;white-space:nowrap}
+th{color:var(--mu);font-weight:600}
+h2{font-size:1rem;margin:0 0 4px}
+ol{margin:6px 0 0;padding-left:20px;font-size:.88rem;color:var(--mu)}
+</style>
+</head>
+<body>
+<main>
+<h1>🔊 Lab ฟิสิกส์: การสั่นพ้องของเสียงในหลอดเรโซแนนซ์</h1>
+<p class="sub">ปรับความถี่และความยาวของอากาศในท่อ แล้วสังเกตคลื่นนิ่ง (ไม่คิดผลของรัศมีท่อ จึงไม่มีการแก้ค่าปลายท่อ)</p>
+<div class="grid">
+ <div class="card vis"><canvas id="c" width="760" height="440"></canvas></div>
+ <div class="card ctl">
+  <div class="seg">
+   <button id="mC" class="on">ท่อปลายปิดข้างเดียว</button>
+   <button id="mO">ท่อเปิดสองข้าง</button>
+  </div>
+  <label>ความถี่ f <b class="v" id="fv"></b></label>
+  <input id="f" type="range" min="100" max="2000" step="1" value="500">
+  <label>ปรับละเอียด f (±) <b class="v" id="ffv"></b></label>
+  <input id="ff" type="range" min="-10" max="10" step="0.1" value="0">
+  <label>ความยาวท่อ L <b class="v" id="Lv"></b></label>
+  <input id="L" type="range" min="5" max="100" step="0.1" value="50">
+  <label>อุณหภูมิอากาศ <b class="v" id="Tv"></b></label>
+  <input id="T" type="range" min="0" max="40" step="1" value="25">
+  <div class="ro">ความดัง (แอมพลิจูดของคลื่นนิ่ง)</div>
+  <div class="meter"><i id="mt"></i></div>
+  <div id="st"></div>
+  <div class="row">
+   <button id="snd">🔈 เปิดเสียง</button>
+   <button id="rec">📝 บันทึกค่านี้</button>
+   <button id="th">แสดงค่าทฤษฎี</button>
+  </div>
+  <div class="ro" id="rd"></div>
+  <div class="ro" id="thb" hidden></div>
+ </div>
+</div>
+<div class="card" style="margin-top:12px">
+ <h2>ตารางบันทึกผลการทดลอง</h2>
+ <div class="tw"><table><thead><tr><th>#</th><th>f (Hz)</th><th>L (cm)</th><th>ออเดอร์ n</th><th>λ (cm)</th><th>v = fλ (m/s)</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <div class="row"><button id="clr">ล้างตาราง</button></div>
+ <h2 style="margin-top:12px">ขั้นตอนการทดลอง</h2>
+ <ol>
+  <li>ตั้ง f = 500 Hz เลื่อน L ช้า ๆ จนมาตรความดังสูงสุด บันทึกค่า (ครั้งแรกคือ L₁ เมื่อ L = λ/4)</li>
+  <li>เลื่อน L ต่อเพื่อหาตำแหน่งเรโซแนนซ์ถัดไป (L₂ = 3λ/4) ผลต่าง L₂ − L₁ ควรเท่ากับ λ/2</li>
+  <li>เปลี่ยน f เป็น 800, 1000, 1500 Hz แล้วทำซ้ำ เปรียบเทียบ λ กับ f ว่ามีความสัมพันธ์อย่างไร</li>
+  <li>หาความเร็วเสียง v จาก v = fλ แล้วเทียบกับ 331 + 0.6T (T เป็น °C)</li>
+  <li>เปลี่ยนเป็นท่อเปิดสองข้าง แล้วเปรียบเทียบรูปแบบโหนด (N) และปฏิบัพ (A) ที่ปลายท่อ</li>
+  <li>เทียบกราฟการกระจัด s กับกราฟความดัน ΔP ข้างท่อ: ตำแหน่งที่การกระจัดเป็นโหนดจะเป็นปฏิบัพของความดัน และทั้งสองต่างเฟสกัน 90°</li>
+ </ol>
+</div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var c=$('c'),g=c.getContext('2d');
+var S={mode:'closed',snd:false,th:false,rows:[]};
+var ac=null,osc=null,gn=null;
+function vals(){
+ var f=+$('f').value+ +$('ff').value, L=+$('L').value/100, T=+$('T').value;
+ var v=331+0.6*T, lam=v/f, x=2*Math.PI*f*L/v, n,delta;
+ if(S.mode==='closed'){var m=Math.max(0,Math.round(x/Math.PI-0.5));n=m+1;delta=x-(m+0.5)*Math.PI}
+ else{n=Math.max(1,Math.round(x/Math.PI));delta=x-n*Math.PI}
+ var R=1/(1+Math.pow(4*delta,2));
+ return {f:f,L:L,T:T,v:v,lam:lam,k:2*Math.PI/lam,n:n,R:R}
+}
+function upd(){
+ var q=vals();
+ $('fv').textContent=q.f.toFixed(1)+' Hz';
+ $('ffv').textContent=(+$('ff').value).toFixed(1)+' Hz';
+ $('Lv').textContent=(q.L*100).toFixed(1)+' cm';
+ $('Tv').textContent=q.T+' °C';
+ $('mt').style.width=(q.R*100)+'%';
+ $('st').textContent=q.R>0.9?'✅ เกิดการสั่นพ้อง! เสียงดังที่สุด':(q.R>0.4?'ใกล้เรโซแนนซ์แล้ว ปรับต่ออีกนิด':'ยังไม่เกิดการสั่นพ้อง');
+ $('st').style.color=q.R>0.9?'var(--ok)':'var(--tx)';
+ $('rd').textContent='ความเร็วเสียงในอากาศ v = 331 + 0.6T = '+q.v.toFixed(1)+' m/s';
+ var h='',i,fn,Lr;
+ if(S.th){
+  h='λ = v/f = '+(q.lam*100).toFixed(1)+' cm<br>ตำแหน่ง L ที่เกิดเรโซแนนซ์ที่ f นี้: ';
+  var a=[];
+  for(i=1;i<=20;i++){
+   Lr=S.mode==='closed'?(2*i-1)*q.lam/4:i*q.lam/2;
+   if(Lr<=1.0)a.push((Lr*100).toFixed(1)+' cm')
+  }
+  h+=(a.length?a.join(', '):'ไม่มีในช่วงที่ปรับได้');
+  var b=[];
+  for(i=1;i<=40;i++){
+   fn=S.mode==='closed'?(2*i-1)*q.v/(4*q.L):i*q.v/(2*q.L);
+   if(fn>=100&&fn<=2000)b.push(fn.toFixed(0))
+  }
+  h+='<br>ความถี่ที่เกิดเรโซแนนซ์ที่ L นี้: '+(b.length?b.join(', ')+' Hz':'ไม่มีในช่วง 100–2000 Hz')
+ }
+ $('thb').innerHTML=h;$('thb').hidden=!S.th;
+ if(gn){osc.frequency.value=q.f;gn.gain.value=S.snd?0.01+0.14*q.R:0}
+}
+['f','ff','L','T'].forEach(function(i){$(i).addEventListener('input',upd)});
+function setMode(m){S.mode=m;$('mC').className=m==='closed'?'on':'';$('mO').className=m==='open'?'on':'';upd()}
+$('mC').onclick=function(){setMode('closed')};
+$('mO').onclick=function(){setMode('open')};
+$('th').onclick=function(){S.th=!S.th;$('th').className=S.th?'on':'';upd()};
+$('snd').onclick=function(){
+ try{
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();osc=ac.createOscillator();gn=ac.createGain();osc.type='sine';osc.connect(gn);gn.connect(ac.destination);gn.gain.value=0;osc.start()}
+  if(ac.state==='suspended')ac.resume();
+ }catch(e){return}
+ S.snd=!S.snd;$('snd').className=S.snd?'on':'';$('snd').textContent=S.snd?'🔊 ปิดเสียง':'🔈 เปิดเสียง';upd()
+};
+$('rec').onclick=function(){
+ var q=vals(),lam=S.mode==='closed'?4*q.L/(2*q.n-1):2*q.L/q.n;
+ S.rows.push({f:q.f,L:q.L*100,n:q.n,lam:lam*100,v:q.f*lam});render()
+};
+$('clr').onclick=function(){S.rows=[];render()};
+function render(){
+ $('tb').innerHTML=S.rows.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+r.f.toFixed(1)+'</td><td>'+r.L.toFixed(1)+'</td><td>'+r.n+'</td><td>'+r.lam.toFixed(1)+'</td><td>'+r.v.toFixed(1)+'</td></tr>'}).join('')
+}
+function col(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function frame(t){
+ var q=vals(),W=760,y0=70,SC=340,cx=130,tw=64,dpr=window.devicePixelRatio||1;
+ if(c.width!==W*dpr){c.width=W*dpr;c.height=440*dpr}
+ g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,440);
+ var tube=col('--tube'),wat=col('--water'),pc=col('--p'),env=col('--env'),tx=col('--tx'),mu=col('--mu');
+ var open=S.mode==='open',yb=y0+q.L*SC*1,ph=Math.cos(t/1000*2*Math.PI*1.2);
+ // water / bottom
+ if(!open){g.fillStyle=wat;g.fillRect(cx-tw/2,yb,tw,y0+SC+10-yb)}
+ // tube walls
+ g.strokeStyle=tube;g.lineWidth=4;g.beginPath();
+ g.moveTo(cx-tw/2,y0-6);g.lineTo(cx-tw/2,y0+SC+10);g.moveTo(cx+tw/2,y0-6);g.lineTo(cx+tw/2,y0+SC+10);g.stroke();
+ if(open){ // cover below air column shown as open
+  g.fillStyle=getComputedStyle(document.body).backgroundColor;g.fillRect(cx-tw/2-3,yb,tw+6,y0+SC+14-yb);
+  g.strokeStyle=tube;g.beginPath();g.moveTo(cx-tw/2,y0-6);g.lineTo(cx-tw/2,yb);g.moveTo(cx+tw/2,y0-6);g.lineTo(cx+tw/2,yb);g.stroke();
+ }
+ // speaker
+ var vib=q.R*0+2.5*ph;
+ g.fillStyle=tx;g.fillRect(cx-tw/2-8,y0-52,tw+16,14);
+ g.beginPath();g.moveTo(cx-tw/2-8,y0-38);g.lineTo(cx+tw/2+8,y0-38);g.lineTo(cx+tw/2-4,y0-18+vib);g.lineTo(cx-tw/2+4,y0-18+vib);g.closePath();g.fill();
+ g.strokeStyle=mu;g.lineWidth=1.5;
+ for(var a=1;a<=3;a++){g.globalAlpha=1-a*0.25;g.beginPath();g.arc(cx,y0-18,a*10+((t/60)%10),0.2*Math.PI,0.8*Math.PI);g.stroke()}
+ g.globalAlpha=1;
+ g.fillStyle=mu;g.font='12px "Noto Sans Thai",sans-serif';g.fillText('ลำโพง',cx+tw/2+12,y0-38);
+ // particles
+ var N=Math.max(4,Math.round(q.L*SC/7)),i,j,d,xi,py,H=q.L*SC;
+ g.fillStyle=pc;
+ for(i=0;i<=N;i++){
+  var yy=y0+H*i/N;
+  d=(yb-yy)/SC;
+  xi=open?Math.cos(q.k*d):Math.sin(q.k*d);
+  py=yy+xi*ph*14*q.R;
+  for(j=-1;j<=1;j++){g.beginPath();g.arc(cx+j*20,py,2.4,0,6.283);g.fill()}
+ }
+ // envelope
+ var ex=cx+tw/2+70;
+ g.strokeStyle=env;g.lineWidth=2;g.fillStyle=env;g.globalAlpha=0.9;
+ g.beginPath();
+ for(i=0;i<=N;i++){d=(yb-(y0+H*i/N))/SC;xi=Math.abs(open?Math.cos(q.k*d):Math.sin(q.k*d));
+  var X=ex+xi*q.R*34;i?g.lineTo(X,y0+H*i/N):g.moveTo(X,y0)}
+ g.stroke();g.beginPath();
+ for(i=0;i<=N;i++){d=(yb-(y0+H*i/N))/SC;xi=Math.abs(open?Math.cos(q.k*d):Math.sin(q.k*d));
+  var X2=ex-xi*q.R*34;i?g.lineTo(X2,y0+H*i/N):g.moveTo(X2,y0)}
+ g.stroke();g.globalAlpha=1;
+ g.strokeStyle=mu;g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(ex,y0);g.lineTo(ex,yb);g.stroke();g.setLineDash([]);
+ g.fillStyle=mu;g.fillText('ขอบเขตการสั่น',ex-34,y0-10);
+ // displacement & pressure graphs (instantaneous)
+ var gs=[[400,'การกระจัด s'],[570,'ความดัน ΔP']],gi;
+ for(gi=0;gi<2;gi++){
+  var gx=gs[gi][0];
+  g.strokeStyle=mu;g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(gx,y0);g.lineTo(gx,yb);g.stroke();g.setLineDash([]);
+  g.fillStyle=mu;g.font='12px "Noto Sans Thai",sans-serif';g.fillText(gs[gi][1],gx-34,y0-10);
+  g.strokeStyle=gi?pc:env;g.lineWidth=2.2;g.beginPath();
+  for(i=0;i<=N;i++){
+   d=(yb-(y0+H*i/N))/SC;
+   var u=gi===0?(open?Math.cos(q.k*d):Math.sin(q.k*d))*ph:(open?Math.sin(q.k*d):Math.cos(q.k*d))*Math.sin(t/1000*2*Math.PI*1.2);
+   var Xg=gx+u*q.R*48,Yg=y0+H*i/N;
+   i?g.lineTo(Xg,Yg):g.moveTo(Xg,Yg)
+  }
+  g.stroke();
+ }
+ // nodes / antinodes
+ if(q.R>0.8){
+  g.font='bold 12px "Noto Sans Thai",sans-serif';
+  for(i=0;i<=2*Math.ceil(q.L/q.lam*2)+2;i++){
+   d=i*q.lam/4;if(d>q.L+1e-6)break;
+   var isAnti=open?(i%2===0):(i%2===1),yy2=yb-d*SC;
+   g.fillStyle=isAnti?pc:env;
+   g.fillText(isAnti?'A':'N',ex+52,yy2+4)
+  }
+ }
+ // ruler
+ g.fillStyle=mu;g.font='11px "Noto Sans Thai",sans-serif';g.strokeStyle=mu;g.lineWidth=1;
+ for(i=0;i<=10;i++){var ry=y0+i*SC/10;g.beginPath();g.moveTo(cx-tw/2-18,ry);g.lineTo(cx-tw/2-8,ry);g.stroke();
+  if(i%2===0)g.fillText((i*10)+'',cx-tw/2-44,ry+4)}
+ g.fillText('cm',cx-tw/2-44,y0-8);
+ // L marker
+ g.strokeStyle=env;g.beginPath();g.moveTo(cx-tw/2-24,y0);g.lineTo(cx-tw/2-24,yb);g.stroke();
+ g.fillStyle=col('--tx');g.font='12px "Noto Sans Thai",sans-serif';
+ g.fillText('L = '+(q.L*100).toFixed(1)+' cm',8,432);
+ g.fillText('λ = '+(q.lam*100).toFixed(1)+' cm',130,432);
+ g.fillText(open?'ปลายล่างเปิด':'ผิวน้ำ = ปลายปิด',cx+tw/2+12,Math.min(yb+4,y0+SC));
+ requestAnimationFrame(frame)
+}
+upd();render();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
